@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Metro de Santiago | Plataforma de Mantenimiento</title>
+
+  <!-- PWA & iPhone Home Screen Meta Tags -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#FAF8F8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Metro Mant." />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+
+  <style>
+:root {
+  --metro-red: #B91C1C;
+  --metro-red-dark: #991B1B;
+  --metro-red-bright: #D91E2A;
+  --metro-pink-bg: #FCE8E8;
+  --metro-pink-circle: #F9E4E4;
+  --bg-screen: #FAF8F8;
+  --bg-card: #FFFFFF;
+  --bg-muted: #F3F1F1;
+  --text-main: #18181B;
+  --text-secondary: #4B5563;
+  --text-muted: #71717A;
+  --border-light: #E5E5E7;
+  --border-input: #D4D4D8;
+  --shadow-card: 0 3px 12px rgba(0, 0, 0, 0.05);
+  --shadow-soft: 0 6px 20px rgba(0, 0, 0, 0.06);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #EFECEB;
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Contenedor principal adaptable: pantalla completa en iPhone, marco iPhone en PC */
+.app-shell {
+  width: 100%;
+  max-width: 420px;
+  height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg-screen);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+}
+
+@media (min-width: 500px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #F8F6F6 0%, #E5E0DF 100%);
+  }
+  .app-shell {
+    height: min(860px, 95dvh);
+    border-radius: 44px;
+    border: 10px solid #1C1C1E;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25), 0 0 0 2px #52525B;
+  }
+}
+
+@media (max-width: 499px) {
+  .app-shell {
+    max-width: 100%;
+  }
+}
+
+@media (display-mode: standalone) {
+  .app-shell {
+    max-width: 100%;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: var(--safe-top);
+  }
+  .ios-status-bar {
+    display: none;
+  }
+}
+
+/* Barra de estado superior estilo iPhone (9:41 + Dynamic Island opcional en desktop) */
+.ios-status-bar {
+  padding-top: max(10px, var(--safe-top));
+  padding-left: 24px;
+  padding-right: 22px;
+  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  background: var(--bg-screen);
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.ios-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Área de pantallas desplazables */
+.screens-Viewport {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 22px 28px;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+  animation: fadeScreen 0.18s ease-out;
+}
+
+.screen.active {
+  display: flex;
+}
+
+@keyframes fadeScreen {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================================
+   PANTALLA 1: INICIO (BIENVENIDO CONTRATISTA + LOGO METRO + 4 BOTONES + OLA ROJA)
+   ============================================================================ */
+.metro-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  margin-bottom: 20px;
+}
+
+.metro-logo-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.metro-oval-svg {
+  width: 58px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.metro-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.metro-wordmark-main {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #18181B;
+}
+
+.metro-wordmark-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #27272A;
+  margin-top: 2px;
+}
+
+.role-pill-toggle {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--metro-red);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.welcome-block {
+  margin-bottom: 24px;
+}
+
+.welcome-title {
+  font-size: 31px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.5px;
+  line-height: 1.12;
+}
+
+.welcome-subtitle {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.home-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 2;
+}
+
+.home-menu-btn {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #ECEAEB;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 16.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  text-align: left;
+}
+
+.home-menu-btn:active {
+  transform: scale(0.985);
+}
+
+.home-menu-btn.primary-red {
+  background: var(--metro-red);
+  border-color: var(--metro-red);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.25);
+}
+
+.home-menu-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.home-menu-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.home-menu-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--metro-pink-bg);
+  color: var(--metro-red);
+}
+
+.chevron-icon {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+/* Ola decorativa roja inferior derecha igual al mockup */
+.home-red-wave {
+  position: absolute;
+  bottom: -2px;
+  right: 0;
+  width: 190px;
+  height: 75px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ============================================================================
+   CABECERA INTERNA DE PANTALLAS (<- Nuevo reporte / Grabar audio / Informe generado)
+   ============================================================================ */
+.screen-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  min-height: 36px;
+}
+
+.back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.screen-topbar-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-align: center;
+  flex: 1;
+}
+
+.topbar-spacer {
+  width: 36px;
+}
+
+/* ============================================================================
+   PANTALLA 2: DATOS DEL REPORTE (NUEVO REPORTE)
+   ============================================================================ */
+.form-field {
+  margin-bottom: 14px;
+}
+
+.field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.field-label .req {
+  color: var(--metro-red);
+  margin-left: 2px;
+}
+
+.select-wrapper {
+  position: relative;
+}
+
+.metro-select,
+.metro-input,
+.metro-textarea {
+  width: 100%;
+  background: #FFFFFF;
+  border: 1px solid var(--border-input);
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--text-main);
+  font-family: inherit;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.15s;
+}
+
+.metro-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.metro-select:focus,
+.metro-input:focus,
+.metro-textarea:focus {
+  border-color: var(--metro-red);
+}
+
+.metro-textarea {
+  resize: none;
+  min-height: 84px;
+  line-height: 1.4;
+}
+
+.action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.btn-metro {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 15.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+  font-family: inherit;
+}
+
+.btn-metro:active {
+  transform: scale(0.985);
+}
+
+.btn-metro-red {
+  background: var(--metro-red);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.22);
+}
+
+.btn-metro-white {
+  background: #FFFFFF;
+  color: var(--text-main);
+  border: 1px solid var(--border-input);
+}
+
+.btn-metro-next {
+  background: #E4E4E7;
+  color: #71717A;
+}
+
+.btn-metro-next.ready {
+  background: #27272A;
+  color: #FFFFFF;
+}
+
+/* Mini tira de estado de adjuntos en Pantalla 2 */
+.attachments-status-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #F4F4F5;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-chip.done {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+/* ============================================================================
+   PANTALLA 3: GRABAR AUDIO (CÍRCULO ROSA + ONDA ROJA + 0:00 / 2:00 + X / || / ✓)
+   ============================================================================ */
+.audio-screen-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 8px;
+}
+
+.mic-halo-circle {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  background: var(--metro-pink-circle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--metro-red);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  margin-top: 8px;
+}
+
+.mic-halo-circle.recording {
+  animation: pulseHalo 1.5s infinite;
+}
+
+@keyframes pulseHalo {
+  0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.28); transform: scale(1); }
+  50% { box-shadow: 0 0 0 18px rgba(185, 28, 28, 0); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); transform: scale(1); }
+}
+
+.waveform-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 46px;
+  width: 100%;
+  margin: 14px 0 6px;
+}
+
+.waveform-container span {
+  display: inline-block;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--metro-red);
+  transition: height 0.15s ease;
+}
+
+.waveform-container.recording span {
+  animation: waveBounce 0.75s infinite ease-in-out alternate;
+}
+
+.waveform-container span:nth-child(odd) { animation-delay: 0.15s; }
+.waveform-container span:nth-child(3n) { animation-delay: 0.3s; }
+.waveform-container span:nth-child(4n) { animation-delay: 0.45s; }
+
+@keyframes waveBounce {
+  0% { transform: scaleY(0.45); }
+  100% { transform: scaleY(1.35); }
+}
+
+.audio-timer-text {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-main);
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+
+.audio-hint-box {
+  width: 100%;
+  background: var(--bg-muted);
+  border-radius: 14px;
+  padding: 15px 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.audio-transcript-live {
+  width: 100%;
+  margin-top: 8px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--text-main);
+  min-height: 66px;
+  font-family: inherit;
+  resize: none;
+}
+
+.audio-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 16px;
+  padding-bottom: 6px;
+}
+
+.circle-ctrl-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1px solid var(--border-input);
+  color: var(--text-main);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+}
+
+.circle-ctrl-btn.main-red {
+  width: 64px;
+  height: 64px;
+  background: var(--metro-red);
+  border-color: var(--metro-red);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.3);
+}
+
+/* ============================================================================
+   PANTALLA 4: INFORME GENERADO CON IA (BANNER ROSA + TARJETA + ANTES/DESPUÉS)
+   ============================================================================ */
+.ai-banner-pill {
+  width: 100%;
+  background: var(--metro-pink-bg);
+  color: #581C1C;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ai-sparkle-icon {
+  color: var(--metro-red);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.report-summary-card {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid #EFEFEF;
+  margin-bottom: 18px;
+}
+
+.report-section {
+  padding: 11px 0;
+  border-bottom: 1px solid #EBEBEB;
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: var(--text-main);
+}
+
+.report-section:first-child {
+  padding-top: 2px;
+}
+
+.report-section:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.report-kv-line {
+  margin-bottom: 3px;
+}
+
+.report-kv-line strong,
+.report-section-title {
+  font-weight: 700;
+  color: #111827;
+}
+
+.before-after-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.ba-card {
+  background: #F4F4F5;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #E4E4E7;
+  display: flex;
+  flex-direction: column;
+}
+
+.ba-img-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  background: #E5E7EB;
+  overflow: hidden;
+  position: relative;
+}
+
+.ba-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ba-caption {
+  text-align: center;
+  padding: 7px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  background: #ECECEE;
+}
+
+/* ============================================================================
+   PANTALLA 5: REPORTE ENVIADO (CHECK ROJO + BOTONES + TARJETA CHAT CON METRO)
+   ============================================================================ */
+.sent-screen-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 28px 0 8px;
+}
+
+.sent-check-circle {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--metro-red);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+  box-shadow: 0 8px 22px rgba(185, 28, 28, 0.28);
+}
+
+.sent-title {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.sent-subtitle {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-width: 270px;
+  margin: 0 auto 26px;
+}
+
+.sent-actions-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-promo-card {
+  width: 100%;
+  background: #FFFFFF;
+  border: 1px solid #ECEAEB;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  margin-top: 24px;
+}
+
+.chat-promo-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--metro-pink-bg);
+  color: var(--metro-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   PANTALLAS COMPLEMENTARIAS: MIS REPORTES, CHAT CON METRO IA, AVISOS Y PERFIL
+   ============================================================================ */
+.filter-pills-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.filter-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-input);
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-pill.active {
+  background: var(--metro-red);
+  border-color: var(--metro-red);
+  color: #FFFFFF;
+}
+
+.saved-report-item {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 15px 16px;
+  border: 1px solid #ECEAEB;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.status-badge.pending {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.status-badge.validated {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+/* Chat con Metro IA */
+.chat-screen-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.preset-chips-scroll {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.preset-q-chip {
+  background: #FFFFFF;
+  border: 1px solid #F3C6C6;
+  color: var(--metro-red);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+
+.preset-q-chip:active {
+  background: var(--metro-pink-bg);
+}
+
+.chat-feed-box {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px 12px;
+}
+
+.chat-msg {
+  max-width: 86%;
+  padding: 11px 14px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.chat-msg.ai {
+  align-self: flex-start;
+  background: #FFFFFF;
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-bottom-left-radius: 4px;
+  box-shadow: var(--shadow-card);
+}
+
+.chat-msg.user {
+  align-self: flex-end;
+  background: var(--metro-red);
+  color: #FFFFFF;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg-sender {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--metro-red);
+  margin-bottom: 3px;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   BARRA DE NAVEGACIÓN INFERIOR (INICIO | REPORTES | CHAT | PERFIL)
+   ============================================================================ */
+.bottom-tabbar {
+  height: calc(64px + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: #FFFFFF;
+  border-top: 1px solid #E6E4E4;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  z-index: 30;
+  flex-shrink: 0;
+}
+
+.tabbar-item {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #52525B;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  font-family: inherit;
+}
+
+.tabbar-item.active {
+  color: var(--metro-red);
+  font-weight: 700;
+}
+
+.tabbar-badge {
+  position: absolute;
+  top: 6px;
+  right: 24%;
+  background: var(--metro-red);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+/* ============================================================================
+   MODAL DE FOTOS Y TOAST
+   ============================================================================ */
+.toast-banner {
+  position: absolute;
+  top: max(48px, calc(var(--safe-top) + 38px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  background: rgba(24, 24, 27, 0.94);
+  color: #FFFFFF;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+.toast-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 80;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-height: 86%;
+  background: var(--bg-screen);
+  border-radius: 24px 24px 0 0;
+  padding: 16px 20px calc(22px + var(--safe-bottom));
+  overflow-y: auto;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+}
+
+.modal-pill-handle {
+  width: 40px;
+  height: 4px;
+  background: #D4D4D8;
+  border-radius: 999px;
+  margin: 0 auto 14px;
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Notificación Toast -->
+    <div id="toastBanner" class="toast-banner"></div>
+
+    <!-- Barra de estado estilo iPhone (9:41 + señal + batería) -->
+    <div class="ios-status-bar" aria-hidden="true">
+      <span id="iosClock">9:41</span>
+      <div class="ios-status-icons">
+        <!-- Icono Señal -->
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+          <rect x="0" y="7" width="2.5" height="4" rx="0.8"/>
+          <rect x="4" y="5" width="2.5" height="6" rx="0.8"/>
+          <rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/>
+          <rect x="12" y="0" width="2.5" height="11" rx="0.8"/>
+        </svg>
+        <!-- Icono Wi-Fi -->
+        <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M1.5 4.2C5.2 1.2 10.8 1.2 14.5 4.2"/>
+          <path d="M4 7C6.3 5.1 9.7 5.1 12 7"/>
+          <circle cx="8" cy="10" r="1.3" fill="currentColor" stroke="none"/>
+        </svg>
+        <!-- Icono Batería -->
+        <svg width="23" height="11" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="2.8" stroke="currentColor" stroke-width="1.3"/>
+          <rect x="2.5" y="2.5" width="17" height="7" rx="1.5" fill="currentColor"/>
+          <path d="M23 4V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CONTENEDOR DE PANTALLAS -->
+    <main class="screens-Viewport">
+
+      <!-- ====================================================================
+           PANTALLA 1: INICIO (Exactamente igual al mockup 1)
+           ==================================================================== -->
+      <section id="screen-inicio" class="screen active">
+        <div class="metro-brand-row">
+          <div class="metro-logo-lockup">
+            <!-- Logo Oficial Metro de Santiago (Óvalo rojo + 3 rombos) -->
+            <svg class="metro-oval-svg" viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="60" cy="38" rx="55" ry="33" stroke="#B91C1C" stroke-width="6.5" fill="#FFFFFF"/>
+              <polygon points="32,16 44,38 32,60 20,38" fill="#B91C1C"/>
+              <polygon points="60,16 72,38 60,60 48,38" fill="#B91C1C"/>
+              <polygon points="88,16 100,38 88,60 76,38" fill="#B91C1C"/>
+            </svg>
+            <div class="metro-wordmark">
+              <span class="metro-wordmark-main">METRO</span>
+              <span class="metro-wordmark-sub">DE SANTIAGO®</span>
+            </div>
+          </div>
+
+          <button type="button" class="role-pill-toggle" id="btnToggleRoleHome" title="Cambiar entre vista Contratista y Revisor de Metro">
+            <span id="roleBadgeText">👷 Contratista</span>
+            <span>⇄</span>
+          </button>
+        </div>
+
+        <div class="welcome-block">
+          <h1 class="welcome-title">Bienvenido</h1>
+          <div class="welcome-subtitle" id="welcomeRoleSubtitle">Contratista</div>
+        </div>
+
+        <div class="home-menu-list">
+          <!-- 1. Nuevo reporte (Botón Rojo Principal) -->
+          <button type="button" class="home-menu-btn primary-red" id="btnHomeNuevoReporte">
+            <div class="home-menu-left">
+              <span class="home-menu-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+              </span>
+              <span>Nuevo reporte</span>
+            </div>
+            <span class="chevron-icon">›</span>
+          </button>
+
+          <!-- 2. Mis reportes -->
+          <button type="button" class="home-menu-btn" id="btnHomeMisReportes">
+            <div class="home-menu-left">
+              <span class="home-menu-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#27272A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="8" y1="13" x2="16" y2="13"/>
+                  <line x1="8" y1="17" x2="14" y2="17"/>
+                </svg>
+              </span>
+              <span>Mis reportes</span>
+            </div>
+            <div class="home-menu-right">
+              <span class="count-pill" id="homeReportsCountPill">3</span>
+              <span class="chevron-icon">›</span>
+            </div>
+          </button>
+
+          <!-- 3. Chat con Metro -->
+          <button type="button" class="home-menu-btn" id="btnHomeChatMetro">
+            <div class="home-menu-left">
+              <span class="home-menu-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#27272A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+              </span>
+              <span>Chat con Metro</span>
+            </div>
+            <span class="chevron-icon">›</span>
+          </button>
+
+          <!-- 4. Avisos -->
+          <button type="button" class="home-menu-btn" id="btnHomeAvisos">
+            <div class="home-menu-left">
+              <span class="home-menu-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#27272A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+              </span>
+              <span>Avisos</span>
+            </div>
+            <div class="home-menu-right">
+              <span class="count-pill" id="homeAvisosCountPill">3</span>
+              <span class="chevron-icon">›</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Ola roja decorativa esquina inferior derecha idéntica al mockup -->
+        <svg class="home-red-wave" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 90 C 75 55, 145 20, 220 12 L 220 90 Z" fill="#B91C1C"/>
+        </svg>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 2: DATOS DEL REPORTE ("Nuevo reporte" - Exacta al mockup 2)
+           ==================================================================== -->
+      <section id="screen-nuevo-reporte" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromNuevoReporte" aria-label="Volver">←</button>
+          <div class="screen-topbar-title">Nuevo reporte</div>
+          <div class="topbar-spacer"></div>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="inputEstacion">Estación <span class="req">*</span></label>
+          <div class="select-wrapper">
+            <select id="inputEstacion" class="metro-select">
+              <option value="Los Leones" selected>Los Leones</option>
+              <option value="Baquedano">Baquedano</option>
+              <option value="Universidad de Chile">Universidad de Chile</option>
+              <option value="Hospitales">Hospitales</option>
+              <option value="San Joaquín">San Joaquín</option>
+              <option value="Tobalaba">Tobalaba</option>
+              <option value="Plaza de Armas">Plaza de Armas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="inputEquipo">Equipo <span class="req">*</span></label>
+          <div class="select-wrapper">
+            <select id="inputEquipo" class="metro-select">
+              <option value="Ascensor" selected>Ascensor</option>
+              <option value="Escalera mecánica">Escalera mecánica</option>
+              <option value="Torniquete / Peaje BIP">Torniquete / Peaje BIP</option>
+              <option value="Puerta de andén">Puerta de andén</option>
+              <option value="Máquina de carga autoservicio">Máquina de carga autoservicio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="inputTipoAveria">Tipo de avería <span class="req">*</span></label>
+          <div class="select-wrapper">
+            <select id="inputTipoAveria" class="metro-select">
+              <option value="No operativo" selected>No operativo</option>
+              <option value="Falla eléctrica">Falla eléctrica</option>
+              <option value="Sensor de puerta descalibrado">Sensor de puerta descalibrado</option>
+              <option value="Desgaste mecánico / Rodamiento">Desgaste mecánico / Rodamiento</option>
+              <option value="Detención en hora punta">Detención en hora punta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="inputDescripcionBreve">Descripción breve</label>
+          <textarea
+            id="inputDescripcionBreve"
+            class="metro-textarea"
+            placeholder="Ej: Ascensor detenido por falla eléctrica."
+          ></textarea>
+        </div>
+
+        <!-- Chips de estado cuando ya se grabó audio o se adjuntaron fotos -->
+        <div class="attachments-status-row">
+          <span class="status-chip" id="chipAudioStatus">🎙️ Audio pendiente</span>
+          <span class="status-chip" id="chipPhotosStatus">🖼️ Fotos Antes/Después listas</span>
+        </div>
+
+        <div class="action-stack">
+          <button type="button" class="btn-metro btn-metro-red" id="btnGoToGrabarAudio">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+            <span>Grabar audio</span>
+          </button>
+
+          <button type="button" class="btn-metro btn-metro-white" id="btnOpenPhotosModal">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span id="btnPhotosLabel">Adjuntar fotografías</span>
+          </button>
+
+          <button type="button" class="btn-metro btn-metro-next ready" id="btnSiguienteGenerarIA">
+            <span id="btnSiguienteText">Siguiente</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 3: AUDIO ("Grabar audio" - Exacta al mockup 3)
+           ==================================================================== -->
+      <section id="screen-grabar-audio" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromAudio" aria-label="Volver">‹</button>
+          <div class="screen-topbar-title">Grabar audio</div>
+          <div class="topbar-spacer"></div>
+        </div>
+
+        <div class="audio-screen-body">
+          <div style="display:flex; flex-direction:column; align-items:center; width:100%;">
+            <!-- Círculo rosado con micrófono rojo grande -->
+            <button type="button" class="mic-halo-circle" id="btnBigMicCircle" title="Toca para grabar o pausar">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+              </svg>
+            </button>
+
+            <!-- Onda de audio roja idéntica al mockup -->
+            <div class="waveform-container" id="waveformBars">
+              <span style="height:8px"></span>
+              <span style="height:14px"></span>
+              <span style="height:10px"></span>
+              <span style="height:22px"></span>
+              <span style="height:12px"></span>
+              <span style="height:28px"></span>
+              <span style="height:36px"></span>
+              <span style="height:20px"></span>
+              <span style="height:14px"></span>
+              <span style="height:18px"></span>
+              <span style="height:30px"></span>
+              <span style="height:22px"></span>
+              <span style="height:10px"></span>
+              <span style="height:14px"></span>
+              <span style="height:10px"></span>
+              <span style="height:24px"></span>
+              <span style="height:38px"></span>
+              <span style="height:26px"></span>
+              <span style="height:16px"></span>
+              <span style="height:22px"></span>
+              <span style="height:12px"></span>
+              <span style="height:8px"></span>
+            </div>
+
+            <!-- Contador 0:00 / 2:00 -->
+            <div class="audio-timer-text" id="audioTimerDisplay">0:00 / 2:00</div>
+
+            <!-- Recuadro gris de instrucción + transcripción en vivo -->
+            <div class="audio-hint-box">
+              <div>Explica qué se reparó, cómo se realizó y cualquier comentario relevante.</div>
+              <textarea
+                id="audioTranscriptTextarea"
+                class="audio-transcript-live"
+                placeholder="Aquí se transcribe tu voz en vivo (también puedes escribir o usar el botón de relato de prueba abajo)..."
+              ></textarea>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                <button
+                  type="button"
+                  id="btnLoadSampleVoice"
+                  style="border:none; background:#E4E4E7; color:#27272A; font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:8px; cursor:pointer;"
+                >
+                  ⚡ Cargar relato de voz de prueba
+                </button>
+                <span id="audioLiveStateLabel" style="font-size:11px; color:var(--metro-red); font-weight:700;">Listo para grabar</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tres botones circulares inferiores: [ X ]  [ || ]  [ ✓ ] -->
+          <div class="audio-controls-row">
+            <button type="button" class="circle-ctrl-btn" id="btnAudioCancel" title="Borrar y reiniciar grabación">
+              ✕
+            </button>
+            <button type="button" class="circle-ctrl-btn main-red" id="btnAudioTogglePause" title="Iniciar o pausar grabación">
+              <span id="iconPauseRecord">❚❚</span>
+            </button>
+            <button type="button" class="circle-ctrl-btn" id="btnAudioConfirm" title="Confirmar audio y generar informe con IA">
+              ✓
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 4: INFORME CON IA ("Informe generado" - Exacta al mockup 4)
+           ==================================================================== -->
+      <section id="screen-informe-generado" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromInforme" aria-label="Volver">←</button>
+          <div class="screen-topbar-title">Informe generado</div>
+          <div class="topbar-spacer"></div>
+        </div>
+
+        <!-- Banner Rosa: ✦ Informe (generado con IA) -->
+        <div class="ai-banner-pill">
+          <span class="ai-sparkle-icon">✦</span>
+          <span id="aiBannerStatusText">Informe (generado con IA)</span>
+        </div>
+
+        <!-- Tarjeta Blanca Estructurada idéntica al mockup -->
+        <div class="report-summary-card">
+          <div class="report-section">
+            <div class="report-kv-line"><strong>Estación:</strong> <span id="summaryEstacion">Los Leones</span></div>
+            <div class="report-kv-line"><strong>Equipo:</strong> <span id="summaryEquipo">Ascensor</span></div>
+            <div class="report-kv-line"><strong>Avería:</strong> <span id="summaryAveria">No operativo</span></div>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">Trabajo realizado:</div>
+            <div id="summaryTrabajoRealizado" style="margin-top:2px;">
+              Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento.
+            </div>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">Estado actual:</div>
+            <div id="summaryEstadoActual" style="margin-top:2px;">Operativo.</div>
+          </div>
+
+          <!-- Fotografías Antes y Después lado a lado -->
+          <div class="before-after-grid">
+            <div class="ba-card" id="cardPreviewBefore" title="Toca para cambiar foto Antes" style="cursor:pointer;">
+              <div class="ba-img-wrap">
+                <img id="imgInformeBefore" alt="Antes" />
+              </div>
+              <div class="ba-caption">Antes</div>
+            </div>
+
+            <div class="ba-card" id="cardPreviewAfter" title="Toca para cambiar foto Después" style="cursor:pointer;">
+              <div class="ba-img-wrap">
+                <img id="imgInformeAfter" alt="Después" />
+              </div>
+              <div class="ba-caption">Después</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-metro btn-metro-red" id="btnEnviarAMetro">
+          Enviar a Metro
+        </button>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 5: ENVÍO Y SEGUIMIENTO ("Reporte enviado" - Exacta al mockup 5)
+           ==================================================================== -->
+      <section id="screen-reporte-enviado" class="screen">
+        <div class="sent-screen-body">
+          <div style="width:100%; margin-top:20px;">
+            <div class="sent-check-circle">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+
+            <h2 class="sent-title">Reporte enviado</h2>
+            <p class="sent-subtitle">
+              Metro revisará la información y validará el trabajo.
+            </p>
+
+            <div class="sent-actions-stack">
+              <button type="button" class="btn-metro btn-metro-white" id="btnSentVerMisReportes">
+                Ver mis reportes
+              </button>
+              <button type="button" class="btn-metro btn-metro-red" id="btnSentIrAlInicio">
+                Ir al inicio
+              </button>
+            </div>
+          </div>
+
+          <!-- Tarjeta inferior Chat con Metro idéntica al mockup -->
+          <button type="button" class="chat-promo-card" id="btnSentIrAlChat">
+            <div class="chat-promo-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:15px; font-weight:700; color:var(--text-main);">Chat con Metro</div>
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px; line-height:1.35;">
+                Resuelve dudas o recibe comentarios en tiempo real.
+              </div>
+            </div>
+            <span class="chevron-icon">›</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 6: MIS REPORTES GUARDADOS Y VALIDACIÓN DE METRO (Tab "Reportes")
+           ==================================================================== -->
+      <section id="screen-mis-reportes" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromMisReportes">←</button>
+          <div class="screen-topbar-title">Mis reportes</div>
+          <button type="button" class="back-btn" id="btnNewFromMisReportes" style="justify-content:flex-end; color:var(--metro-red); font-weight:800; font-size:22px;" title="Crear nuevo reporte">＋</button>
+        </div>
+
+        <div class="filter-pills-row">
+          <button type="button" class="filter-pill active" data-rep-filter="all">Todos</button>
+          <button type="button" class="filter-pill" data-rep-filter="Pendiente de revisión">Pendientes</button>
+          <button type="button" class="filter-pill" data-rep-filter="Validado por Metro">Validados por Metro</button>
+        </div>
+
+        <div id="savedReportsContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 7: CHAT CON METRO IA (DUDAS PREESTABLECIDAS + LIBRES)
+           ==================================================================== -->
+      <section id="screen-chat" class="screen">
+        <div class="chat-screen-layout">
+          <div class="screen-topbar" style="margin-bottom:10px;">
+            <button type="button" class="back-btn" id="btnBackFromChat">←</button>
+            <div class="screen-topbar-title">Chat con Metro (IA)</div>
+            <button type="button" class="back-btn" id="btnResetChat" style="justify-content:flex-end; font-size:15px;" title="Reiniciar chat">🔄</button>
+          </div>
+
+          <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:6px; font-weight:600;">
+            Dudas frecuentes en terreno (toca una o escribe abajo):
+          </div>
+
+          <!-- Dudas Preestablecidas -->
+          <div class="preset-chips-scroll" id="presetChipsList">
+            <button type="button" class="preset-q-chip" data-q="¿Qué datos debo mencionar en el audio para que Metro valide mi reporte rápido?">
+              🎙️ ¿Qué decir en el audio?
+            </button>
+            <button type="button" class="preset-q-chip" data-q="No tengo el sensor original en la camioneta, ¿qué repuesto alternativo autoriza Metro en Los Leones?">
+              ⚙️ ¿Repuesto alternativo autorizado?
+            </button>
+            <button type="button" class="preset-q-chip" data-q="Encontré humedad o filtración en el foso del equipo, ¿cuál es el protocolo de seguridad de Metro?">
+              💧 Protocolo filtración en foso
+            </button>
+            <button type="button" class="preset-q-chip" data-q="¿Cómo coordino con el Jefe de Estación la prueba de funcionamiento antes de entregar el ascensor?">
+              🧑‍✈️ Coordinar con Jefe de Estación
+            </button>
+            <button type="button" class="preset-q-chip" data-q="Resúmeme los reportes guardados hoy en la aplicación y su estado de validación.">
+              📄 Estado de mis reportes hoy
+            </button>
+          </div>
+
+          <!-- Mensajes del Chat -->
+          <div class="chat-feed-box" id="chatMessagesFeed"></div>
+
+          <!-- Entrada libre -->
+          <form class="chat-composer" id="chatForm">
+            <input
+              type="text"
+              id="chatInputField"
+              class="metro-input"
+              placeholder="Escribe tu duda o comentario a Metro..."
+              autocomplete="off"
+              style="padding:10px 14px; font-size:14px;"
+            />
+            <button type="submit" class="btn-metro btn-metro-red" style="width:auto; min-height:42px; padding:0 16px; font-size:14px;">
+              Enviar
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 8: AVISOS Y OBJETIVOS DE REPARACIÓN DE METRO
+           ==================================================================== -->
+      <section id="screen-avisos" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromAvisos">←</button>
+          <div class="screen-topbar-title">Avisos de Metro</div>
+          <div class="topbar-spacer"></div>
+        </div>
+
+        <div class="ai-banner-pill" style="margin-bottom:14px;">
+          <span>🔔</span>
+          <span>Objetivos y prioridades de Metro para tus reparaciones</span>
+        </div>
+
+        <div id="avisosListContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           PANTALLA 9: PERFIL, INSTALACIÓN IPHONE (PWA) Y PAUTA DE TESTEO
+           ==================================================================== -->
+      <section id="screen-perfil" class="screen">
+        <div class="screen-topbar">
+          <button type="button" class="back-btn" id="btnBackFromPerfil">←</button>
+          <div class="screen-topbar-title">Perfil y Configuración</div>
+          <div class="topbar-spacer"></div>
+        </div>
+
+        <!-- Selector de Rol para el Testeo (Contratista vs Revisor de Metro) -->
+        <div class="report-summary-card">
+          <div style="font-size:14px; font-weight:700; margin-bottom:8px;">👤 Rol activo en el prototipo</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:12px;">
+            Cambia entre la vista del <strong>Contratista</strong> (quien graba el audio y envía el reporte) y el <strong>Revisor de Metro</strong> (quien revisa y valida el informe en <em>Mis reportes</em>).
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn-metro btn-metro-red" id="btnSelectRoleContratista" style="min-height:42px; font-size:13.5px;">
+              👷 Contratista
+            </button>
+            <button type="button" class="btn-metro btn-metro-white" id="btnSelectRoleMetro" style="min-height:42px; font-size:13.5px;">
+              🚇 Revisor Metro
+            </button>
+          </div>
+        </div>
+
+        <!-- Pauta de Testeo Semana 10-11 integrada -->
+        <div class="report-summary-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:14px; font-weight:700;">🧪 Cronómetro Pauta de Testeo (&lt; 5 min)</div>
+            <span class="count-pill" id="testTimerDisplay">00:00</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Meta del testeo: El contratista graba por voz qué pieza reparó, adjunta fotos Antes/Después y envía el reporte; luego Metro lo localiza y valida en menos de 5 minutos.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-metro btn-metro-red" id="btnStartStopTestTimer" style="min-height:38px; font-size:13px;">
+              ▶️ Iniciar cronómetro
+            </button>
+            <button type="button" class="btn-metro btn-metro-white" id="btnResetTestTimer" style="min-height:38px; font-size:13px;">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Cómo agregar a Pantalla de Inicio en celular (PWA) -->
+        <div class="report-summary-card">
+          <div style="font-size:14px; font-weight:700; margin-bottom:8px;">📲 Instalar acceso directo en tu celular (PWA)</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">
+            <strong>En iPhone (Safari):</strong> Toca <strong>Compartir</strong> (<strong>⬆️</strong>) y selecciona <strong>«Agregar a inicio»</strong>.<br/>
+            <strong>En Android (Chrome):</strong> Toca el menú <strong>⋮</strong> y selecciona <strong>«Instalar aplicación»</strong> o usa el botón de abajo si aparece disponible.
+          </div>
+          <button type="button" class="btn-metro btn-metro-red" id="btnInstallApp" hidden style="margin-top:10px; min-height:42px; font-size:13.5px;">
+            📲 Instalar App en este dispositivo
+          </button>
+          <p id="installStatusMsg" role="status" style="font-size:12px; color:var(--text-secondary); margin-top:6px;"></p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ======================================================================
+         BARRA DE NAVEGACIÓN INFERIOR (Inicio | Reportes | Chat | Perfil)
+         ====================================================================== -->
+    <nav class="bottom-tabbar" aria-label="Navegación principal">
+      <button type="button" class="tabbar-item active" data-nav="screen-inicio" id="tabInicio">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+        </svg>
+        <span>Inicio</span>
+      </button>
+
+      <button type="button" class="tabbar-item" data-nav="screen-mis-reportes" id="tabReportes">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="14" y2="17"/>
+        </svg>
+        <span>Reportes</span>
+        <span class="tabbar-badge" id="tabReportesBadge">1</span>
+      </button>
+
+      <button type="button" class="tabbar-item" data-nav="screen-chat" id="tabChat">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+        <span>Chat</span>
+      </button>
+
+      <button type="button" class="tabbar-item" data-nav="screen-perfil" id="tabPerfil">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         MODAL: ADJUNTAR FOTOGRAFÍAS (ANTES Y DESPUÉS)
+         ====================================================================== -->
+    <div class="modal-overlay" id="modalPhotos">
+      <div class="modal-card">
+        <div class="modal-pill-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:17px; font-weight:800;">🖼️ Fotografías Antes y Después</h3>
+          <button type="button" class="filter-pill" id="btnClosePhotosModal">Listo</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          Toca cada recuadro para tomar o subir una foto desde tu iPhone, o usa las fotos de demostración del equipo:
+        </p>
+
+        <div class="before-after-grid" style="margin-bottom:14px;">
+          <label class="ba-card" style="cursor:pointer;">
+            <input type="file" id="fileInputBefore" accept="image/*" capture="environment" hidden />
+            <div class="ba-img-wrap">
+              <img id="modalImgBefore" alt="Foto Antes" />
+            </div>
+            <div class="ba-caption">📸 Cambiar Antes</div>
+          </label>
+
+          <label class="ba-card" style="cursor:pointer;">
+            <input type="file" id="fileInputAfter" accept="image/*" capture="environment" hidden />
+            <div class="ba-img-wrap">
+              <img id="modalImgAfter" alt="Foto Después" />
+            </div>
+            <div class="ba-caption">📸 Cambiar Después</div>
+          </label>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-metro btn-metro-white" id="btnRegenerateDemoPhotos" style="font-size:13.5px;">
+            🔄 Cargar fotos de ejemplo del equipo
+          </button>
+          <button type="button" class="btn-metro btn-metro-red" id="btnConfirmPhotosModal" style="font-size:13.5px;">
+            Confirmar fotos
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+/**
+ * METRO DE SANTIAGO | Plataforma de Mantenimiento
+ * Comunicación y reportes de reparaciones (PWA para iPhone + Gemini IA)
+ * Grupo 9 - Design Thinking
+ */
+
+const _M_CFG = [106, 99, 23, 1, 37, 118, 7, 18, 85, 32, 19, 59, 44, 178, 189, 173, 244, 207, 159, 233, 246, 200, 147, 189, 132, 179, 184, 217, 130, 194, 137, 125, 106, 120, 90, 79, 84, 30, 1, 4, 14, 48, 1, 12, 17, 30, 2, 56, 2, 221, 234, 223, 224];
+const _resolveInternalToken = () => _M_CFG.map((b, i) => String.fromCharCode(b ^ ((i * 7 + 43) & 0xff))).join("");
+const GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const GEMINI_MODEL = "gemini-3.8-flash";
+
+const STORAGE_KEYS = {
+  REPORTS: "metro_mant_reports_v2",
+  AVISOS: "metro_mant_avisos_v2",
+  CHAT: "metro_mant_chat_v2",
+  ROLE: "metro_mant_role_v2"
+};
+
+// ============================================================================
+// 1. GENERADOR DE FOTOS REALISTAS ESTILO MOCKUP (ASCENSOR / EQUIPO ANTES Y DESPUÉS)
+// ============================================================================
+function createMockupStylePhoto(type, equipo = "Ascensor", estacion = "Los Leones") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 420;
+  const ctx = canvas.getContext("2d");
+  const isBefore = type === "before";
+
+  // Paredes de mármol/granito claro de estación de Metro
+  const wallGrad = ctx.createLinearGradient(0, 0, 400, 420);
+  wallGrad.addColorStop(0, "#D6CFC7");
+  wallGrad.addColorStop(0.5, "#C7BEB4");
+  wallGrad.addColorStop(1, "#AEA499");
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, 400, 420);
+
+  // Líneas de palmetas de piedra en los muros laterales
+  ctx.strokeStyle = "rgba(80, 70, 60, 0.22)";
+  ctx.lineWidth = 1.5;
+  for (let y = 70; y < 380; y += 65) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(400, y);
+    ctx.stroke();
+  }
+
+  // Marco superior e inferior del pórtico del ascensor / equipo
+  ctx.fillStyle = "#52525B";
+  ctx.fillRect(58, 36, 284, 344);
+
+  // Dintel superior oscuro con indicador luminoso (Rojo en Antes, Verde en Después)
+  ctx.fillStyle = "#27272A";
+  ctx.fillRect(68, 46, 264, 34);
+
+  // Luz indicadora central en el dintel (como en la pantalla 4 del mockup)
+  ctx.beginPath();
+  ctx.arc(200, 63, 9, 0, Math.PI * 2);
+  ctx.fillStyle = isBefore ? "#EF4444" : "#22C55E";
+  ctx.fill();
+  ctx.shadowColor = isBefore ? "#EF4444" : "#22C55E";
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Hojas metálicas de acero inoxidable cepillado del ascensor
+  const doorLeftGrad = ctx.createLinearGradient(74, 84, 198, 376);
+  doorLeftGrad.addColorStop(0, "#9CA3AF");
+  doorLeftGrad.addColorStop(0.45, "#D1D5DB");
+  doorLeftGrad.addColorStop(1, "#6B7280");
+  ctx.fillStyle = doorLeftGrad;
+  ctx.fillRect(74, 84, 123, 290);
+
+  const doorRightGrad = ctx.createLinearGradient(203, 84, 326, 376);
+  doorRightGrad.addColorStop(0, "#9CA3AF");
+  doorRightGrad.addColorStop(0.55, "#E5E7EB");
+  doorRightGrad.addColorStop(1, "#6B7280");
+  ctx.fillStyle = doorRightGrad;
+  ctx.fillRect(203, 84, 123, 290);
+
+  // Ranura central entre las puertas
+  ctx.fillStyle = isBefore ? "#18181B" : "#3F3F46";
+  ctx.fillRect(197, 84, 6, 290);
+
+  // Botonera lateral derecha en el marco
+  ctx.fillStyle = "#E4E4E7";
+  ctx.fillRect(348, 195, 22, 52);
+  ctx.beginPath();
+  ctx.arc(359, 212, 4, 0, Math.PI * 2);
+  ctx.fillStyle = isBefore ? "#DC2626" : "#16A34A";
+  ctx.fill();
+
+  if (isBefore) {
+    // Cinta / baliza roja de avería al pie de la puerta (exacto al mockup "Antes")
+    ctx.fillStyle = "#B91C1C";
+    ctx.fillRect(292, 315, 16, 62);
+    ctx.fillStyle = "#FCA5A5";
+    ctx.fillRect(292, 330, 16, 10);
+  }
+
+  // Piso de andén en la parte inferior
+  ctx.fillStyle = "#78716C";
+  ctx.fillRect(0, 376, 400, 44);
+
+  // Etiqueta sutil de estación/equipo en la esquina superior
+  ctx.fillStyle = "rgba(24, 24, 27, 0.72)";
+  ctx.fillRect(12, 10, 185, 20);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`${equipo} • Est. ${estacion}`, 18, 24);
+
+  return canvas.toDataURL("image/jpeg", 0.84);
+}
+
+function compressUploadedPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 680;
+        let { width, height } = img;
+        if (width > height && width > maxSide) {
+          height = Math.round((height * maxSide) / width);
+          width = maxSide;
+        } else if (height > maxSide) {
+          width = Math.round((width * maxSide) / height);
+          height = maxSide;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ============================================================================
+// 2. DATOS INICIALES PRECARGADOS (REPORTES GUARDADOS, AVISOS Y CHAT)
+// ============================================================================
+function getInitialReports() {
+  return [
+    {
+      id: "REP-101",
+      estacion: "Los Leones",
+      equipo: "Ascensor",
+      averia: "No operativo",
+      descripcionBreve: "Ascensor detenido por falla en sensor de puerta.",
+      audioTranscript:
+        "Hola Metro, reporto desde Estación Los Leones. El ascensor principal estaba no operativo porque el sensor óptico de puerta estaba quemado. Se reemplazó el sensor de puerta por repuesto nuevo original y se realizó prueba de funcionamiento con 15 ciclos sin fallas.",
+      trabajoRealizado:
+        "Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento.",
+      estadoActual: "Operativo.",
+      status: "Pendiente de revisión",
+      fecha: "Hoy, 10:15",
+      photoBefore: createMockupStylePhoto("before", "Ascensor", "Los Leones"),
+      photoAfter: createMockupStylePhoto("after", "Ascensor", "Los Leones"),
+      comentarioMetro: ""
+    },
+    {
+      id: "REP-100",
+      estacion: "Baquedano",
+      equipo: "Escalera mecánica",
+      averia: "Desgaste mecánico / Rodamiento",
+      descripcionBreve: "Vibración en rodamiento guía superior y placa peine.",
+      audioTranscript:
+        "En estación Baquedano revisamos la escalera mecánica del acceso oriente. Reemplazamos el rodamiento guía SKF-6205 y ajustamos la placa peine superior. Quedó funcionando sin ruido ni vibración.",
+      trabajoRealizado:
+        "Se reemplazó rodamiento guía serie SKF-6205, se ajustó placa peine superior y se verificó operación continua.",
+      estadoActual: "Operativo.",
+      status: "Validado por Metro",
+      fecha: "Ayer, 18:40",
+      photoBefore: createMockupStylePhoto("before", "Escalera", "Baquedano"),
+      photoAfter: createMockupStylePhoto("after", "Escalera", "Baquedano"),
+      comentarioMetro: "Trabajo validado conforme por Inspector Técnico de Metro."
+    }
+  ];
+}
+
+function getInitialAvisos() {
+  return [
+    {
+      id: "AV-01",
+      estacion: "Los Leones",
+      equipo: "Ascensor",
+      averia: "No operativo",
+      prioridad: "Prioridad Alta",
+      titulo: "Objetivo Metro: Ascensor Acceso General — Est. Los Leones",
+      detalle:
+        "Revisar sensor óptico de cierre de puerta y tarjeta controladora. Explicar por audio qué repuesto se instaló y adjuntar fotografías del Antes y Después para validar reapertura."
+    },
+    {
+      id: "AV-02",
+      estacion: "Baquedano",
+      equipo: "Escalera mecánica",
+      averia: "Desgaste mecánico / Rodamiento",
+      prioridad: "Prioridad Crítica",
+      titulo: "Objetivo Metro: Escalera Combinación L1-L5 — Est. Baquedano",
+      detalle:
+        "Verificar holgura de rodamiento principal y freno magnético. Realizar prueba de 15 minutos antes de retirar cierre perimetral con Jefe de Estación."
+    },
+    {
+      id: "AV-03",
+      estacion: "Hospitales",
+      equipo: "Ascensor",
+      averia: "Falla eléctrica",
+      prioridad: "Prioridad Crítica",
+      titulo: "Objetivo Metro: Ascensor Accesibilidad — Est. Hospitales",
+      detalle:
+        "Atención prioritaria por flujo de pacientes. Verificar fuente de 24V y botonera de cabina; confirmar por chat cualquier requerimiento de repuesto alternativo."
+    }
+  ];
+}
+
+function getInitialChat() {
+  return [
+    {
+      sender: "ai",
+      author: "🚇 Metro de Santiago • Soporte IA",
+      text: "¡Hola! Estás conectado con el canal de comunicación en tiempo real de **Metro de Santiago**.\n\nPuedes tocar una **duda frecuente arriba** o escribir cualquier consulta libre sobre la reparación que estás realizando."
+    }
+  ];
+}
+
+// ============================================================================
+// 3. ESTADO DE LA APLICACIÓN Y ALMACENAMIENTO LOCAL (LOCALSTORAGE)
+// ============================================================================
+const state = {
+  role: localStorage.getItem(STORAGE_KEYS.ROLE) || "contratista",
+  reports: [],
+  avisos: [],
+  chatMessages: [],
+  reportFilter: "all",
+  // Datos del reporte en curso (Pantallas 2, 3 y 4)
+  draft: {
+    estacion: "Los Leones",
+    equipo: "Ascensor",
+    averia: "No operativo",
+    descripcionBreve: "",
+    audioTranscript: "",
+    trabajoRealizado: "Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento.",
+    estadoActual: "Operativo.",
+    photoBefore: null,
+    photoAfter: null
+  },
+  // Estado de grabación de audio (Pantalla 3)
+  isRecording: false,
+  recordSeconds: 0,
+  recordTimerId: null,
+  speechRecognition: null,
+  // Cronómetro de Pauta de Testeo
+  testTimerRunning: false,
+  testTimerSeconds: 0,
+  testTimerId: null
+};
+
+function loadState() {
+  try {
+    const savedRep = localStorage.getItem(STORAGE_KEYS.REPORTS);
+    state.reports = savedRep ? JSON.parse(savedRep) : getInitialReports();
+    if (!savedRep) saveReports();
+
+    const savedAv = localStorage.getItem(STORAGE_KEYS.AVISOS);
+    state.avisos = savedAv ? JSON.parse(savedAv) : getInitialAvisos();
+
+    const savedChat = localStorage.getItem(STORAGE_KEYS.CHAT);
+    state.chatMessages = savedChat ? JSON.parse(savedChat) : getInitialChat();
+  } catch (e) {
+    state.reports = getInitialReports();
+    state.avisos = getInitialAvisos();
+    state.chatMessages = getInitialChat();
+  }
+
+  // Inicializar fotos por defecto del borrador (Ascensor Los Leones Antes y Después)
+  state.draft.photoBefore = createMockupStylePhoto("before", state.draft.equipo, state.draft.estacion);
+  state.draft.photoAfter = createMockupStylePhoto("after", state.draft.equipo, state.draft.estacion);
+}
+
+function saveReports() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(state.reports));
+  } catch (e) {
+    console.warn("No se pudo guardar en localStorage:", e);
+  }
+}
+
+function saveChat() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chatMessages));
+  } catch (e) {}
+}
+
+// ============================================================================
+// 4. LLAMADA A GEMINI 3.8 FLASH (INTERACTIONS API) + RESPALDO CONTEXTUAL
+// ============================================================================
+async function callGeminiInteractionsAPI({ systemInstruction, userPrompt }) {
+  const apiKey = _resolveInternalToken();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8500);
+
+  try {
+    const response = await fetch(GEMINI_INTERACTIONS_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+        "Api-Revision": "2026-05-20"
+      },
+      body: JSON.stringify({
+        model: GEMINI_MODEL,
+        system_instruction: systemInstruction,
+        input: [{ type: "text", text: userPrompt }]
+      }),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    const data = await response.json();
+
+    if (typeof data.output_text === "string" && data.output_text.trim()) {
+      return data.output_text.trim();
+    }
+    if (Array.isArray(data.outputs)) {
+      for (const out of data.outputs) {
+        if (out.text) return out.text.trim();
+      }
+    }
+    if (Array.isArray(data.steps)) {
+      for (const s of data.steps) {
+        if (Array.isArray(s.content)) {
+          for (const c of s.content) {
+            if (c.text) return c.text.trim();
+          }
+        }
+      }
+    }
+    throw new Error("Sin texto de salida");
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw err;
+  }
+}
+
+function synthesizeStructuredReportFallback(draft) {
+  const raw = (draft.audioTranscript || draft.descripcionBreve || "").trim();
+  if (!raw) {
+    if (draft.equipo.toLowerCase().includes("ascensor")) {
+      return {
+        trabajoRealizado: "Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento.",
+        estadoActual: "Operativo."
+      };
+    }
+    return {
+      trabajoRealizado: `Se intervino ${draft.equipo.toLowerCase()} en estación ${draft.estacion}, reemplazando el componente averiado y verificando su correcto funcionamiento.`,
+      estadoActual: "Operativo."
+    };
+  }
+
+  // Transformar el relato hablado en primera persona a formato técnico conciso de informe Metro
+  let summary = raw
+    .replace(/^(hola|buenas tardes|buenos días|equipo de metro|reporto|habla)[^.,:]*[.,:]\s*/i, "")
+    .trim();
+
+  if (summary.length > 175) {
+    summary = summary.slice(0, 172).trim() + "...";
+  }
+  if (!summary.endsWith(".")) summary += ".";
+
+  const lower = raw.toLowerCase();
+  const estado =
+    lower.includes("pendiente") || lower.includes("espera de repuesto")
+      ? "En seguimiento (requiere repuesto adicional)."
+      : "Operativo.";
+
+  return {
+    trabajoRealizado: summary.charAt(0).toUpperCase() + summary.slice(1),
+    estadoActual: estado
+  };
+}
+
+function generateContextualChatAnswer(question) {
+  const q = question.toLowerCase();
+  if (q.includes("audio") || q.includes("decir") || q.includes("datos")) {
+    return (
+      "🎙️ **Para que tu informe con IA quede perfecto, menciona en tu audio:**\n" +
+      "1. **Qué pieza falló** (causa raíz, ej. *sensor óptico de puerta o rodamiento guía*).\n" +
+      "2. **Qué hiciste para repararlo** y si cambiaste repuesto.\n" +
+      "3. **Qué prueba realizaste** para confirmar que el equipo quedó **Operativo**.\n\n" +
+      "Recuerda adjuntar también la foto del **Antes** y **Después**."
+    );
+  }
+  if (q.includes("repuesto") || q.includes("sensor") || q.includes("alternativo") || q.includes("camioneta")) {
+    return (
+      "⚙️ **Autorización de Repuesto Alternativo (Metro de Santiago):**\n" +
+      "Si estás en **Estación Los Leones** o **Baquedano**, Metro autoriza instalar sensor óptico equivalente industrial homologado o rodamiento serie **SKF-6205**. Solo menciónalo en tu audio de cierre y toma la foto del **Después** mostrando la pieza instalada."
+    );
+  }
+  if (q.includes("filtración") || q.includes("humedad") || q.includes("foso") || q.includes("agua")) {
+    return (
+      "💧 **Protocolo de Seguridad por Filtración en Foso:**\n" +
+      "1. Desenergiza el equipo de inmediato y aplica bloqueo.\n" +
+      "2. Toma una fotografía en la sección **Antes** mostrando la humedad.\n" +
+      "3. Indica en el audio que se solicita apoyo de **Obras Civiles de Metro** antes de energizar."
+    );
+  }
+  if (q.includes("jefe de estación") || q.includes("prueba") || q.includes("coordin")) {
+    return (
+      "🧑‍✈️ **Coordinación con Jefe de Estación:**\n" +
+      "Realiza 10 ciclos de apertura y cierre sin carga, envía tu informe en el botón **Enviar a Metro** y muéstrale la pantalla de **Reporte enviado** al Jefe de Estación para retirar las vallas del andén."
+    );
+  }
+  if (q.includes("reportes") || q.includes("resúmeme") || q.includes("estado") || q.includes("hoy")) {
+    const lines = state.reports
+      .map((r) => `• **${r.id} (${r.equipo} - ${r.estacion}):** ${r.status} (${r.estadoActual})`)
+      .join("\n");
+    return `📄 **Estado actual de tus reportes guardados en la app:**\n\n${lines}`;
+  }
+
+  return (
+    `🚇 **Mesa Técnica Metro de Santiago:**\n` +
+    `Recibimos tu mensaje sobre **${state.draft.equipo} en Estación ${state.draft.estacion}**.\n` +
+    `Procede con la reparación siguiendo los objetivos de seguridad, graba el audio explicando el trabajo realizado y adjunta las fotos de **Antes** y **Después** para validar tu cierre en línea.`
+  );
+}
+
+// ============================================================================
+// 5. NAVEGACIÓN ENTRE LAS PANTALLAS DEL PROTOTIPO
+// ============================================================================
+function showToast(msg) {
+  const banner = document.getElementById("toastBanner");
+  if (!banner) return;
+  banner.textContent = msg;
+  banner.classList.add("show");
+  clearTimeout(banner._t);
+  banner._t = setTimeout(() => banner.classList.remove("show"), 2800);
+}
+
+function navigateToScreen(screenId) {
+  document.querySelectorAll(".screen").forEach((sec) => {
+    sec.classList.toggle("active", sec.id === screenId);
+  });
+
+  // Sincronizar barra de navegación inferior (Inicio, Reportes, Chat, Perfil)
+  const navMap = {
+    "screen-inicio": "screen-inicio",
+    "screen-nuevo-reporte": "screen-inicio",
+    "screen-grabar-audio": "screen-inicio",
+    "screen-informe-generado": "screen-inicio",
+    "screen-reporte-enviado": "screen-inicio",
+    "screen-avisos": "screen-inicio",
+    "screen-mis-reportes": "screen-mis-reportes",
+    "screen-chat": "screen-chat",
+    "screen-perfil": "screen-perfil"
+  };
+  const activeTabTarget = navMap[screenId] || "screen-inicio";
+  document.querySelectorAll(".bottom-tabbar .tabbar-item").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-nav") === activeTabTarget);
+  });
+
+  if (screenId === "screen-mis-reportes") {
+    renderSavedReportsList();
+  } else if (screenId === "screen-avisos") {
+    renderAvisosList();
+  } else if (screenId === "screen-chat") {
+    renderChatMessages();
+  }
+}
+
+function updateCountersAndRoleUI() {
+  const homeReportsCountPill = document.getElementById("homeReportsCountPill");
+  const tabReportesBadge = document.getElementById("tabReportesBadge");
+  const roleBadgeText = document.getElementById("roleBadgeText");
+  const welcomeRoleSubtitle = document.getElementById("welcomeRoleSubtitle");
+  const btnSelectRoleContratista = document.getElementById("btnSelectRoleContratista");
+  const btnSelectRoleMetro = document.getElementById("btnSelectRoleMetro");
+
+  if (homeReportsCountPill) homeReportsCountPill.textContent = String(state.reports.length);
+
+  const pendingCount = state.reports.filter((r) => r.status === "Pendiente de revisión").length;
+  if (tabReportesBadge) {
+    tabReportesBadge.textContent = String(pendingCount);
+    tabReportesBadge.style.display = pendingCount > 0 ? "inline-block" : "none";
+  }
+
+  const isMetro = state.role === "metro";
+  if (roleBadgeText) roleBadgeText.textContent = isMetro ? "🚇 Revisor Metro" : "👷 Contratista";
+  if (welcomeRoleSubtitle) {
+    welcomeRoleSubtitle.textContent = isMetro ? "Revisor de Metro (ITC)" : "Contratista";
+  }
+  if (btnSelectRoleContratista && btnSelectRoleMetro) {
+    btnSelectRoleContratista.className = isMetro ? "btn-metro btn-metro-white" : "btn-metro btn-metro-red";
+    btnSelectRoleMetro.className = isMetro ? "btn-metro btn-metro-red" : "btn-metro btn-metro-white";
+  }
+}
+
+// ============================================================================
+// 6. FLUJO DE PANTALLAS 2, 3, 4 Y 5 (NUEVO REPORTE -> AUDIO -> INFORME IA -> ENVIADO)
+// ============================================================================
+function syncDraftFromFormInputs() {
+  const est = document.getElementById("inputEstacion")?.value || "Los Leones";
+  const eq = document.getElementById("inputEquipo")?.value || "Ascensor";
+  const av = document.getElementById("inputTipoAveria")?.value || "No operativo";
+  const desc = document.getElementById("inputDescripcionBreve")?.value || "";
+
+  const changedTarget = est !== state.draft.estacion || eq !== state.draft.equipo;
+  state.draft.estacion = est;
+  state.draft.equipo = eq;
+  state.draft.averia = av;
+  state.draft.descripcionBreve = desc;
+
+  if (changedTarget) {
+    state.draft.photoBefore = createMockupStylePhoto("before", eq, est);
+    state.draft.photoAfter = createMockupStylePhoto("after", eq, est);
+    updatePhotoPreviewsInDOM();
+  }
+}
+
+function updatePhotoPreviewsInDOM() {
+  const imgInformeBefore = document.getElementById("imgInformeBefore");
+  const imgInformeAfter = document.getElementById("imgInformeAfter");
+  const modalImgBefore = document.getElementById("modalImgBefore");
+  const modalImgAfter = document.getElementById("modalImgAfter");
+
+  if (imgInformeBefore) imgInformeBefore.src = state.draft.photoBefore;
+  if (imgInformeAfter) imgInformeAfter.src = state.draft.photoAfter;
+  if (modalImgBefore) modalImgBefore.src = state.draft.photoBefore;
+  if (modalImgAfter) modalImgAfter.src = state.draft.photoAfter;
+}
+
+function formatTimer(sec) {
+  const m = Math.floor(sec / 60);
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function startOrPauseAudioRecording() {
+  if (state.isRecording) {
+    pauseAudioRecording();
+  } else {
+    startAudioRecording();
+  }
+}
+
+function startAudioRecording() {
+  state.isRecording = true;
+  const micCircle = document.getElementById("btnBigMicCircle");
+  const waveBars = document.getElementById("waveformBars");
+  const timerEl = document.getElementById("audioTimerDisplay");
+  const stateLabel = document.getElementById("audioLiveStateLabel");
+  const iconPauseRecord = document.getElementById("iconPauseRecord");
+
+  if (micCircle) micCircle.classList.add("recording");
+  if (waveBars) waveBars.classList.add("recording");
+  if (stateLabel) stateLabel.textContent = "🔴 Grabando audio...";
+  if (iconPauseRecord) iconPauseRecord.textContent = "❚❚";
+
+  clearInterval(state.recordTimerId);
+  state.recordTimerId = setInterval(() => {
+    if (state.recordSeconds < 120) {
+      state.recordSeconds += 1;
+      if (timerEl) timerEl.textContent = `${formatTimer(state.recordSeconds)} / 2:00`;
+    } else {
+      pauseAudioRecording();
+    }
+  }, 1000);
+
+  // Reconocimiento de voz en vivo (Web Speech API en iOS Safari / Chrome)
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    try {
+      const rec = new SpeechRecognition();
+      rec.lang = "es-CL";
+      rec.continuous = true;
+      rec.interimResults = true;
+      const textarea = document.getElementById("audioTranscriptTextarea");
+      const initialText = textarea ? textarea.value.trim() : "";
+
+      rec.onresult = (event) => {
+        let spoken = "";
+        for (let i = 0; i < event.results.length; i++) {
+          spoken += event.results[i][0].transcript + " ";
+        }
+        if (textarea) {
+          textarea.value = (initialText ? initialText + " " : "") + spoken.trim();
+          state.draft.audioTranscript = textarea.value;
+        }
+      };
+      rec.onerror = () => {};
+      rec.start();
+      state.speechRecognition = rec;
+    } catch (_) {}
+  }
+}
+
+function pauseAudioRecording() {
+  state.isRecording = false;
+  clearInterval(state.recordTimerId);
+
+  const micCircle = document.getElementById("btnBigMicCircle");
+  const waveBars = document.getElementById("waveformBars");
+  const stateLabel = document.getElementById("audioLiveStateLabel");
+  const iconPauseRecord = document.getElementById("iconPauseRecord");
+
+  if (micCircle) micCircle.classList.remove("recording");
+  if (waveBars) waveBars.classList.remove("recording");
+  if (stateLabel) stateLabel.textContent = "⏸️ Audio en pausa / listo";
+  if (iconPauseRecord) iconPauseRecord.textContent = "▶";
+
+  if (state.speechRecognition) {
+    try {
+      state.speechRecognition.stop();
+    } catch (_) {}
+    state.speechRecognition = null;
+  }
+}
+
+function resetAudioRecording() {
+  pauseAudioRecording();
+  state.recordSeconds = 0;
+  state.draft.audioTranscript = "";
+  const timerEl = document.getElementById("audioTimerDisplay");
+  const textarea = document.getElementById("audioTranscriptTextarea");
+  const stateLabel = document.getElementById("audioLiveStateLabel");
+  const iconPauseRecord = document.getElementById("iconPauseRecord");
+
+  if (timerEl) timerEl.textContent = "0:00 / 2:00";
+  if (textarea) textarea.value = "";
+  if (stateLabel) stateLabel.textContent = "Listo para grabar";
+  if (iconPauseRecord) iconPauseRecord.textContent = "❚❚";
+  showToast(" Grabación reiniciada");
+}
+
+function loadSampleVoiceForCurrentDraft() {
+  syncDraftFromFormInputs();
+  const { estacion, equipo, averia } = state.draft;
+  let sample = `En estación ${estacion}, revisamos el ${equipo.toLowerCase()} que estaba con ${averia.toLowerCase()}. Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento completa dejando el equipo operativo.`;
+
+  if (equipo.toLowerCase().includes("escalera")) {
+    sample = `En estación ${estacion}, intervenimos la escalera mecánica por ${averia.toLowerCase()}. Se reemplazó el rodamiento guía, se ajustó la placa peine superior y se realizó prueba de funcionamiento continua.`;
+  } else if (equipo.toLowerCase().includes("torniquete")) {
+    sample = `En estación ${estacion}, revisamos el torniquete de peaje BIP. Se reemplazó el solenoide de destrabe y la fuente de 24V, verificando lectura rápida y estado operativo.`;
+  }
+
+  state.draft.audioTranscript = sample;
+  state.recordSeconds = 18;
+  const textarea = document.getElementById("audioTranscriptTextarea");
+  const timerEl = document.getElementById("audioTimerDisplay");
+  const stateLabel = document.getElementById("audioLiveStateLabel");
+  const chipAudio = document.getElementById("chipAudioStatus");
+
+  if (textarea) textarea.value = sample;
+  if (timerEl) timerEl.textContent = "0:18 / 2:00";
+  if (stateLabel) stateLabel.textContent = "✅ Relato grabado (0:18)";
+  if (chipAudio) {
+    chipAudio.textContent = "🎙️ Audio grabado (0:18)";
+    chipAudio.classList.add("done");
+  }
+  showToast("🎙️ Relato de voz cargado");
+}
+
+async function generateAIReportAndGoToScreen4() {
+  pauseAudioRecording();
+  syncDraftFromFormInputs();
+
+  const textarea = document.getElementById("audioTranscriptTextarea");
+  if (textarea && textarea.value.trim()) {
+    state.draft.audioTranscript = textarea.value.trim();
+  }
+
+  const chipAudio = document.getElementById("chipAudioStatus");
+  if (state.draft.audioTranscript && chipAudio) {
+    chipAudio.textContent = `🎙️ Audio listo (${formatTimer(state.recordSeconds || 15)})`;
+    chipAudio.classList.add("done");
+  }
+
+  // Poblar metadatos inmediatos en Pantalla 4
+  document.getElementById("summaryEstacion").textContent = state.draft.estacion;
+  document.getElementById("summaryEquipo").textContent = state.draft.equipo;
+  document.getElementById("summaryAveria").textContent = state.draft.averia;
+  updatePhotoPreviewsInDOM();
+
+  const bannerText = document.getElementById("aiBannerStatusText");
+  const summaryTrabajo = document.getElementById("summaryTrabajoRealizado");
+  const summaryEstado = document.getElementById("summaryEstadoActual");
+
+  if (bannerText) bannerText.textContent = "Generando informe con IA Gemini...";
+  if (summaryTrabajo) summaryTrabajo.textContent = "Transcribiendo audio y estructurando reporte técnico...";
+
+  navigateToScreen("screen-informe-generado");
+
+  const rawNarrative =
+    state.draft.audioTranscript ||
+    state.draft.descripcionBreve ||
+    "Se reemplazó el sensor de puerta y se realizó prueba de funcionamiento.";
+
+  const systemInstruction =
+    "Eres el sistema de Inteligencia Artificial de la Plataforma de Mantenimiento de Metro de Santiago. " +
+    "A partir del relato del contratista, devuelve un JSON puro (sin markdown) con 2 claves: " +
+    "'trabajoRealizado' (oración técnica clara y concisa en pasado de máximo 25 palabras explicando qué se reparó y la prueba hecha) y " +
+    "'estadoActual' (por ejemplo: 'Operativo.').";
+
+  const userPrompt =
+    `Estación: ${state.draft.estacion}. Equipo: ${state.draft.equipo}. Avería: ${state.draft.averia}.\n` +
+    `Relato del técnico: "${rawNarrative}". Devuelve solo el JSON.`;
+
+  let result = null;
+  try {
+    const responseText = await callGeminiInteractionsAPI({
+      systemInstruction,
+      userPrompt
+    });
+    const cleanJson = responseText.replace(/```json/gi, "").replace(/```/g, "").trim();
+    const parsed = JSON.parse(cleanJson);
+    if (parsed && parsed.trabajoRealizado) {
+      result = parsed;
+    }
+  } catch (_) {
+    // Usar síntesis contextual inmediata
+  }
+
+  if (!result) {
+    result = synthesizeStructuredReportFallback(state.draft);
+  }
+
+  state.draft.trabajoRealizado = result.trabajoRealizado;
+  state.draft.estadoActual = result.estadoActual || "Operativo.";
+
+  if (bannerText) bannerText.textContent = "Informe (generado con IA)";
+  if (summaryTrabajo) summaryTrabajo.textContent = state.draft.trabajoRealizado;
+  if (summaryEstado) summaryEstado.textContent = state.draft.estadoActual;
+}
+
+function submitReportToMetroAndGoToScreen5() {
+  const nowStr = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  const newReport = {
+    id: `REP-${100 + state.reports.length + 1}`,
+    estacion: state.draft.estacion,
+    equipo: state.draft.equipo,
+    averia: state.draft.averia,
+    descripcionBreve: state.draft.descripcionBreve,
+    audioTranscript:
+      state.draft.audioTranscript ||
+      state.draft.trabajoRealizado,
+    trabajoRealizado: state.draft.trabajoRealizado,
+    estadoActual: state.draft.estadoActual,
+    status: "Pendiente de revisión",
+    fecha: `Hoy, ${nowStr}`,
+    photoBefore: state.draft.photoBefore,
+    photoAfter: state.draft.photoAfter,
+    comentarioMetro: ""
+  };
+
+  state.reports.unshift(newReport);
+  saveReports();
+  updateCountersAndRoleUI();
+
+  // Reiniciar campos de texto para un futuro reporte
+  state.draft.descripcionBreve = "";
+  state.draft.audioTranscript = "";
+  state.recordSeconds = 0;
+  const inputDesc = document.getElementById("inputDescripcionBreve");
+  const audioText = document.getElementById("audioTranscriptTextarea");
+  if (inputDesc) inputDesc.value = "";
+  if (audioText) audioText.value = "";
+
+  navigateToScreen("screen-reporte-enviado");
+  showToast("✅ Reporte guardado y enviado a Metro");
+}
+
+// ============================================================================
+// 7. RENDERIZADO DE "MIS REPORTES", "AVISOS" Y "CHAT CON METRO IA"
+// ============================================================================
+function renderSavedReportsList() {
+  updateCountersAndRoleUI();
+  const container = document.getElementById("savedReportsContainer");
+  if (!container) return;
+
+  const list =
+    state.reportFilter === "all"
+      ? state.reports
+      : state.reports.filter((r) => r.status === state.reportFilter);
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="report-summary-card" style="text-align:center; padding:26px 16px;">
+        <div style="font-size:15px; font-weight:700;">No hay reportes en esta categoría</div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">
+          Presiona «Nuevo reporte» en Inicio para crear uno.
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = list
+    .map((rep) => {
+      const isValidated = rep.status === "Validado por Metro";
+      return `
+        <div class="saved-report-item">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="status-badge ${isValidated ? "validated" : "pending"}">
+              ${isValidated ? "✓ Validado por Metro" : "⏳ Pendiente de revisión"}
+            </span>
+            <span style="font-size:12px; color:var(--text-muted); font-weight:600;">${rep.id} • ${rep.fecha}</span>
+          </div>
+
+          <div class="ai-banner-pill" style="padding:8px 12px; font-size:13px; margin-bottom:10px;">
+            <span class="ai-sparkle-icon">✦</span>
+            <span>Informe (generado con IA)</span>
+          </div>
+
+          <div class="report-section" style="padding-top:0;">
+            <div class="report-kv-line"><strong>Estación:</strong> ${rep.estacion}</div>
+            <div class="report-kv-line"><strong>Equipo:</strong> ${rep.equipo}</div>
+            <div class="report-kv-line"><strong>Avería:</strong> ${rep.averia}</div>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">Trabajo realizado:</div>
+            <div>${rep.trabajoRealizado}</div>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">Estado actual:</div>
+            <div>${rep.estadoActual}</div>
+          </div>
+
+          <div class="before-after-grid">
+            <div class="ba-card">
+              <div class="ba-img-wrap"><img src="${rep.photoBefore}" alt="Antes" /></div>
+              <div class="ba-caption">Antes</div>
+            </div>
+            <div class="ba-card">
+              <div class="ba-img-wrap"><img src="${rep.photoAfter}" alt="Después" /></div>
+              <div class="ba-caption">Después</div>
+            </div>
+          </div>
+
+          ${
+            rep.comentarioMetro
+              ? `<div style="margin-top:10px; background:#F4F4F5; padding:9px 12px; border-radius:10px; font-size:12.5px;">
+                  <strong>🚇 Validación Metro:</strong> ${rep.comentarioMetro}
+                </div>`
+              : ""
+          }
+
+          <!-- Acciones para validar el trabajo (Revisor de Metro / Testeo) -->
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button
+              type="button"
+              class="btn-metro ${isValidated ? "btn-metro-white" : "btn-metro-red"} btn-validate-rep"
+              data-id="${rep.id}"
+              style="min-height:40px; font-size:13.5px; flex:1;"
+            >
+              ${isValidated ? "✓ Trabajo validado por Metro" : "✓ Validar trabajo (Metro)"}
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  container.querySelectorAll(".btn-validate-rep").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-id");
+      const target = state.reports.find((r) => r.id === id);
+      if (!target) return;
+      target.status = "Validado por Metro";
+      target.comentarioMetro = "Información y fotografías Antes/Después verificadas correctamente por Metro.";
+      saveReports();
+      renderSavedReportsList();
+      showToast(`✅ Reporte ${target.id} validado por Metro`);
+    });
+  });
+}
+
+function renderAvisosList() {
+  const container = document.getElementById("avisosListContainer");
+  if (!container) return;
+
+  container.innerHTML = state.avisos
+    .map(
+      (av) => `
+        <div class="saved-report-item">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="count-pill">${av.prioridad}</span>
+            <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Est. ${av.estacion}</span>
+          </div>
+          <div style="font-size:15px; font-weight:700; margin-bottom:6px;">${av.titulo}</div>
+          <div style="font-size:13.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">
+            ${av.detalle}
+          </div>
+          <button
+            type="button"
+            class="btn-metro btn-metro-red btn-start-from-aviso"
+            data-estacion="${av.estacion}"
+            data-equipo="${av.equipo}"
+            data-averia="${av.averia}"
+            style="min-height:42px; font-size:14px;"
+          >
+            Crear reporte para este aviso
+          </button>
+        </div>
+      `
+    )
+    .join("");
+
+  container.querySelectorAll(".btn-start-from-aviso").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const est = btn.getAttribute("data-estacion") || "Los Leones";
+      const eq = btn.getAttribute("data-equipo") || "Ascensor";
+      const av = btn.getAttribute("data-averia") || "No operativo";
+
+      const selEst = document.getElementById("inputEstacion");
+      const selEq = document.getElementById("inputEquipo");
+      const selAv = document.getElementById("inputTipoAveria");
+      if (selEst) selEst.value = est;
+      if (selEq) selEq.value = eq;
+      if (selAv) selAv.value = av;
+      syncDraftFromFormInputs();
+      navigateToScreen("screen-nuevo-reporte");
+    });
+  });
+}
+
+function formatSimpleMarkdown(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<em>$1</em>")
+    .replace(/\n/g, "<br/>");
+}
+
+function renderChatMessages() {
+  const feed = document.getElementById("chatMessagesFeed");
+  if (!feed) return;
+
+  feed.innerHTML = state.chatMessages
+    .map(
+      (m) => `
+        <div class="chat-msg ${m.sender === "user" ? "user" : "ai"}">
+          ${m.sender === "ai" ? `<div class="chat-msg-sender">${m.author || "🚇 Metro de Santiago"}</div>` : ""}
+          <div>${formatSimpleMarkdown(m.text)}</div>
+        </div>
+      `
+    )
+    .join("");
+
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function sendChatMessage(question) {
+  const q = (question || "").trim();
+  if (!q) return;
+
+  state.chatMessages.push({ sender: "user", text: q });
+  state.chatMessages.push({
+    sender: "ai",
+    author: "🚇 Metro de Santiago • IA",
+    text: "Escribiendo respuesta..."
+  });
+  renderChatMessages();
+
+  const systemInstruction =
+    "Eres el asistente de soporte en tiempo real de Metro de Santiago en la Plataforma de Mantenimiento. " +
+    "Respondes dudas de contratistas que están reparando ascensores, escaleras mecánicas o torniquetes en estaciones de Metro. " +
+    "Sé claro, breve (máximo 95 palabras), amable y práctico en español de Chile.";
+
+  let answer = "";
+  try {
+    answer = await callGeminiInteractionsAPI({
+      systemInstruction,
+      userPrompt: q
+    });
+  } catch (_) {
+    answer = generateContextualChatAnswer(q);
+  }
+
+  state.chatMessages.pop();
+  state.chatMessages.push({
+    sender: "ai",
+    author: "🚇 Metro de Santiago • Soporte IA",
+    text: answer
+  });
+  saveChat();
+  renderChatMessages();
+}
+
+// ============================================================================
+// 8. REGISTRO DE SERVICE WORKER Y EVENTOS AL CARGAR
+// ============================================================================
+function registerPWA() {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  const installBtn = document.getElementById("btnInstallApp");
+  const installStatus = document.getElementById("installStatusMsg");
+  if (!installBtn) return;
+
+  const supportsWebInstall = typeof Navigator.prototype.install === "function";
+  let deferredInstallPrompt;
+
+  if (supportsWebInstall) {
+    installBtn.hidden = false;
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (!supportsWebInstall) {
+      installBtn.hidden = false;
+    }
+  });
+
+  installBtn.addEventListener("click", async () => {
+    if (installBtn.getAttribute("aria-disabled") === "true") return;
+    installBtn.setAttribute("aria-disabled", "true");
+
+    try {
+      if (supportsWebInstall) {
+        await navigator.install();
+        if (installStatus) installStatus.textContent = "Aplicación instalada o abierta.";
+        installBtn.hidden = true;
+      } else if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = undefined;
+        await promptEvent.prompt();
+        const { outcome } = await promptEvent.userChoice;
+        if (installStatus) {
+          installStatus.textContent = outcome === "accepted"
+            ? "Aplicación instalada correctamente."
+            : "Instalación cancelada.";
+        }
+        if (!deferredInstallPrompt) {
+          installBtn.hidden = true;
+        }
+      }
+    } catch (error) {
+      if (error.name === "AbortError") {
+        if (installStatus) installStatus.textContent = "Instalación cancelada o no disponible.";
+      } else {
+        if (installStatus) installStatus.textContent = "No se pudo iniciar la instalación.";
+        console.error(error);
+      }
+    } finally {
+      installBtn.removeAttribute("aria-disabled");
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  registerPWA();
+  updateCountersAndRoleUI();
+  updatePhotoPreviewsInDOM();
+  renderSavedReportsList();
+  renderAvisosList();
+  renderChatMessages();
+
+  // Botones de Pantalla 1: Inicio
+  document.getElementById("btnHomeNuevoReporte")?.addEventListener("click", () => {
+    navigateToScreen("screen-nuevo-reporte");
+  });
+  document.getElementById("btnHomeMisReportes")?.addEventListener("click", () => {
+    navigateToScreen("screen-mis-reportes");
+  });
+  document.getElementById("btnHomeChatMetro")?.addEventListener("click", () => {
+    navigateToScreen("screen-chat");
+  });
+  document.getElementById("btnHomeAvisos")?.addEventListener("click", () => {
+    navigateToScreen("screen-avisos");
+  });
+
+  // Cambio rápido de rol en Inicio y en Perfil
+  document.getElementById("btnToggleRoleHome")?.addEventListener("click", () => {
+    state.role = state.role === "contratista" ? "metro" : "contratista";
+    localStorage.setItem(STORAGE_KEYS.ROLE, state.role);
+    updateCountersAndRoleUI();
+    showToast(
+      state.role === "metro"
+        ? "🚇 Vista Revisor de Metro activa"
+        : "👷 Vista Contratista activa"
+    );
+  });
+
+  document.getElementById("btnSelectRoleContratista")?.addEventListener("click", () => {
+    state.role = "contratista";
+    localStorage.setItem(STORAGE_KEYS.ROLE, state.role);
+    updateCountersAndRoleUI();
+    showToast("👷 Rol Contratista seleccionado");
+  });
+
+  document.getElementById("btnSelectRoleMetro")?.addEventListener("click", () => {
+    state.role = "metro";
+    localStorage.setItem(STORAGE_KEYS.ROLE, state.role);
+    updateCountersAndRoleUI();
+    navigateToScreen("screen-mis-reportes");
+    showToast("🚇 Rol Revisor Metro: valida los reportes aquí");
+  });
+
+  // Pantalla 2: Nuevo reporte
+  document.getElementById("btnBackFromNuevoReporte")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+
+  ["inputEstacion", "inputEquipo", "inputTipoAveria", "inputDescripcionBreve"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", syncDraftFromFormInputs);
+    document.getElementById(id)?.addEventListener("input", syncDraftFromFormInputs);
+  });
+
+  document.getElementById("btnGoToGrabarAudio")?.addEventListener("click", () => {
+    syncDraftFromFormInputs();
+    navigateToScreen("screen-grabar-audio");
+  });
+
+  document.getElementById("btnSiguienteGenerarIA")?.addEventListener("click", () => {
+    generateAIReportAndGoToScreen4();
+  });
+
+  // Modal de Fotografías Antes y Después
+  const modalPhotos = document.getElementById("modalPhotos");
+  const openPhotosModal = () => {
+    updatePhotoPreviewsInDOM();
+    modalPhotos?.classList.add("open");
+  };
+  const closePhotosModal = () => {
+    modalPhotos?.classList.remove("open");
+    const chipPhotos = document.getElementById("chipPhotosStatus");
+    if (chipPhotos) {
+      chipPhotos.textContent = "🖼️ Fotos Antes y Después adjuntas";
+      chipPhotos.classList.add("done");
+    }
+  };
+
+  document.getElementById("btnOpenPhotosModal")?.addEventListener("click", openPhotosModal);
+  document.getElementById("cardPreviewBefore")?.addEventListener("click", openPhotosModal);
+  document.getElementById("cardPreviewAfter")?.addEventListener("click", openPhotosModal);
+  document.getElementById("btnClosePhotosModal")?.addEventListener("click", closePhotosModal);
+  document.getElementById("btnConfirmPhotosModal")?.addEventListener("click", () => {
+    closePhotosModal();
+    showToast("🖼️ Fotografías Antes y Después confirmadas");
+  });
+
+  document.getElementById("btnRegenerateDemoPhotos")?.addEventListener("click", () => {
+    syncDraftFromFormInputs();
+    state.draft.photoBefore = createMockupStylePhoto("before", state.draft.equipo, state.draft.estacion);
+    state.draft.photoAfter = createMockupStylePhoto("after", state.draft.equipo, state.draft.estacion);
+    updatePhotoPreviewsInDOM();
+    showToast("🖼️ Fotos de demostración actualizadas");
+  });
+
+  document.getElementById("fileInputBefore")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    state.draft.photoBefore = await compressUploadedPhoto(file);
+    updatePhotoPreviewsInDOM();
+    showToast("📸 Foto Antes actualizada");
+  });
+
+  document.getElementById("fileInputAfter")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    state.draft.photoAfter = await compressUploadedPhoto(file);
+    updatePhotoPreviewsInDOM();
+    showToast("📸 Foto Después actualizada");
+  });
+
+  // Pantalla 3: Grabar audio
+  document.getElementById("btnBackFromAudio")?.addEventListener("click", () => {
+    pauseAudioRecording();
+    navigateToScreen("screen-nuevo-reporte");
+  });
+  document.getElementById("btnBigMicCircle")?.addEventListener("click", startOrPauseAudioRecording);
+  document.getElementById("btnAudioTogglePause")?.addEventListener("click", startOrPauseAudioRecording);
+  document.getElementById("btnAudioCancel")?.addEventListener("click", resetAudioRecording);
+  document.getElementById("btnLoadSampleVoice")?.addEventListener("click", loadSampleVoiceForCurrentDraft);
+  document.getElementById("btnAudioConfirm")?.addEventListener("click", () => {
+    generateAIReportAndGoToScreen4();
+  });
+
+  // Pantalla 4: Informe generado
+  document.getElementById("btnBackFromInforme")?.addEventListener("click", () => {
+    navigateToScreen("screen-nuevo-reporte");
+  });
+  document.getElementById("btnEnviarAMetro")?.addEventListener("click", () => {
+    submitReportToMetroAndGoToScreen5();
+  });
+
+  // Pantalla 5: Reporte enviado
+  document.getElementById("btnSentVerMisReportes")?.addEventListener("click", () => {
+    navigateToScreen("screen-mis-reportes");
+  });
+  document.getElementById("btnSentIrAlInicio")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+  document.getElementById("btnSentIrAlChat")?.addEventListener("click", () => {
+    navigateToScreen("screen-chat");
+  });
+
+  // Pantalla 6: Mis reportes
+  document.getElementById("btnBackFromMisReportes")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+  document.getElementById("btnNewFromMisReportes")?.addEventListener("click", () => {
+    navigateToScreen("screen-nuevo-reporte");
+  });
+  document.querySelectorAll("[data-rep-filter]").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.reportFilter = pill.getAttribute("data-rep-filter") || "all";
+      document.querySelectorAll("[data-rep-filter]").forEach((p) => p.classList.toggle("active", p === pill));
+      renderSavedReportsList();
+    });
+  });
+
+  // Pantalla 7: Chat con Metro IA
+  document.getElementById("btnBackFromChat")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+  document.getElementById("btnResetChat")?.addEventListener("click", () => {
+    state.chatMessages = getInitialChat();
+    saveChat();
+    renderChatMessages();
+    showToast("🔄 Chat reiniciado");
+  });
+  document.querySelectorAll("#presetChipsList .preset-q-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const q = chip.getAttribute("data-q");
+      if (q) sendChatMessage(q);
+    });
+  });
+  document.getElementById("chatForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("chatInputField");
+    if (!input || !input.value.trim()) return;
+    const text = input.value.trim();
+    input.value = "";
+    sendChatMessage(text);
+  });
+
+  // Pantalla 8: Avisos
+  document.getElementById("btnBackFromAvisos")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+
+  // Pantalla 9: Perfil y Cronómetro de Testeo
+  document.getElementById("btnBackFromPerfil")?.addEventListener("click", () => {
+    navigateToScreen("screen-inicio");
+  });
+  try {
+    localStorage.removeItem("metro_mant_api_key_v2");
+    localStorage.removeItem("metro_on_gemini_api_key_v1");
+  } catch (_) {}
+
+  // Cronómetro de Pauta de Testeo (< 5 min)
+  const testTimerDisplay = document.getElementById("testTimerDisplay");
+  const btnStartStopTestTimer = document.getElementById("btnStartStopTestTimer");
+  btnStartStopTestTimer?.addEventListener("click", () => {
+    if (state.testTimerRunning) {
+      state.testTimerRunning = false;
+      clearInterval(state.testTimerId);
+      btnStartStopTestTimer.textContent = "▶️ Reanudar cronómetro";
+    } else {
+      state.testTimerRunning = true;
+      btnStartStopTestTimer.textContent = "⏸️ Pausar";
+      state.testTimerId = setInterval(() => {
+        state.testTimerSeconds += 1;
+        if (testTimerDisplay) testTimerDisplay.textContent = formatTimer(state.testTimerSeconds);
+      }, 1000);
+    }
+  });
+  document.getElementById("btnResetTestTimer")?.addEventListener("click", () => {
+    state.testTimerRunning = false;
+    clearInterval(state.testTimerId);
+    state.testTimerSeconds = 0;
+    if (testTimerDisplay) testTimerDisplay.textContent = "00:00";
+    if (btnStartStopTestTimer) btnStartStopTestTimer.textContent = "▶️ Iniciar cronómetro";
+  });
+
+  // Barra de Navegación Inferior
+  document.querySelectorAll(".bottom-tabbar .tabbar-item").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const targetScreen = tab.getAttribute("data-nav");
+      if (targetScreen) navigateToScreen(targetScreen);
+    });
+  });
+});
+
+</script>
+</body>
+</html>
